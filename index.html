@@ -6,15 +6,12 @@
   <meta name="robots" content="noindex, nofollow" />
   <title>Delivery Map</title>
 
-  <!-- Leaflet CSS & JS (free, no API key required; jsDelivr with cdnjs fallback) -->
   <link
     rel="stylesheet"
     href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
     onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';"
   />
-  <script
-    src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
-  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     if (typeof window.L === 'undefined') {
       document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"><\/script>');
@@ -23,7 +20,6 @@
 
   <style>
     :root {
-      --bg: #ffffff;
       --surface: #ffffff;
       --surface-muted: #f8fafc;
       --border: #e2e8f0;
@@ -42,11 +38,7 @@
       --radius: 12px;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
       width: 100%;
@@ -57,19 +49,14 @@
       overflow: hidden;
     }
 
-    #map {
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
+    #map { width: 100%; height: 100%; z-index: 1; }
 
-    /* Top Search Overlay */
     .search-shell {
       position: fixed;
       top: 14px;
       left: 14px;
       right: 14px;
-      max-width: 440px;
+      max-width: 430px;
       z-index: 1000;
       pointer-events: none;
     }
@@ -84,7 +71,6 @@
       border-radius: var(--radius);
       padding: 6px 8px 6px 12px;
       box-shadow: var(--shadow);
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
     .search-box:focus-within {
@@ -92,12 +78,7 @@
       box-shadow: 0 8px 28px rgba(37, 99, 235, 0.18);
     }
 
-    .search-icon {
-      flex-shrink: 0;
-      width: 18px;
-      height: 18px;
-      color: var(--muted);
-    }
+    .search-icon { flex-shrink: 0; width: 18px; height: 18px; color: var(--muted); }
 
     #search-input {
       flex: 1;
@@ -110,9 +91,7 @@
       padding: 6px 2px;
     }
 
-    #search-input::placeholder {
-      color: #94a3b8;
-    }
+    #search-input::placeholder { color: #94a3b8; }
 
     .icon-btn {
       display: inline-flex;
@@ -125,14 +104,10 @@
       height: 30px;
       border-radius: 8px;
       cursor: pointer;
-      transition: background 0.15s ease, color 0.15s ease;
       flex-shrink: 0;
     }
 
-    .icon-btn:hover {
-      background: var(--surface-muted);
-      color: var(--text);
-    }
+    .icon-btn:hover { background: var(--surface-muted); color: var(--text); }
 
     .search-submit {
       border: none;
@@ -144,19 +119,11 @@
       border-radius: 8px;
       cursor: pointer;
       flex-shrink: 0;
-      transition: opacity 0.15s ease;
     }
 
-    .search-submit:hover {
-      opacity: 0.9;
-    }
+    .search-submit:hover { opacity: 0.9; }
+    .search-submit:disabled { opacity: 0.5; cursor: wait; }
 
-    .search-submit:disabled {
-      opacity: 0.5;
-      cursor: wait;
-    }
-
-    /* Autocomplete Dropdown */
     .suggestions {
       pointer-events: auto;
       margin-top: 6px;
@@ -166,13 +133,11 @@
       box-shadow: var(--shadow);
       overflow: hidden;
       display: none;
-      max-height: 260px;
+      max-height: 250px;
       overflow-y: auto;
     }
 
-    .suggestions.open {
-      display: block;
-    }
+    .suggestions.open { display: block; }
 
     .suggestion-item {
       width: 100%;
@@ -185,39 +150,14 @@
       flex-direction: column;
       gap: 2px;
       border-bottom: 1px solid #f1f5f9;
-      transition: background 0.1s ease;
     }
 
-    .suggestion-item:last-child {
-      border-bottom: none;
-    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item.active { background: #f1f5f9; }
+    .suggestion-title { font-size: 13.5px; font-weight: 600; color: var(--text); }
+    .suggestion-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .suggestion-status { padding: 10px 12px; font-size: 12.5px; color: var(--muted); }
 
-    .suggestion-item:hover,
-    .suggestion-item.active {
-      background: #f1f5f9;
-    }
-
-    .suggestion-title {
-      font-size: 13.5px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .suggestion-sub {
-      font-size: 12px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .suggestion-status {
-      padding: 10px 12px;
-      font-size: 12.5px;
-      color: var(--muted);
-    }
-
-    /* Result Card */
     .result-card {
       pointer-events: auto;
       margin-top: 8px;
@@ -229,16 +169,14 @@
       display: none;
     }
 
-    .result-card.open {
-      display: block;
-    }
+    .result-card.open { display: block; }
 
     .result-header {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .zone-badge {
@@ -249,54 +187,25 @@
       font-weight: 700;
       padding: 4px 9px;
       border-radius: 999px;
-      letter-spacing: 0.01em;
     }
 
-    .zone-badge .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-    }
-
+    .zone-badge .dot { width: 8px; height: 8px; border-radius: 50%; }
     .zone-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid #bfdbfe; }
     .zone-blue .dot { background: var(--blue); }
-
     .zone-green { background: var(--green-bg); color: var(--green); border: 1px solid #bbf7d0; }
     .zone-green .dot { background: var(--green); }
-
     .zone-red { background: var(--red-bg); color: var(--red); border: 1px solid #fecaca; }
     .zone-red .dot { background: var(--red); }
-
     .zone-outside { background: var(--amber-bg); color: var(--amber); border: 1px solid #fde68a; }
     .zone-outside .dot { background: var(--amber); }
 
-    .result-price {
-      font-size: 18px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.1;
-      text-align: right;
-    }
-
-    .result-price-sub {
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-
-    .result-address {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      line-height: 1.35;
-      margin-bottom: 10px;
-    }
+    .result-address { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.35; margin-bottom: 8px; }
 
     .metrics-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .metric-box {
@@ -306,25 +215,24 @@
       padding: 7px 10px;
     }
 
-    .metric-label {
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 2px;
+    .metric-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+    .metric-val { font-size: 13.5px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    .nearest-vehicle {
+      display: none;
+      margin-bottom: 10px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+      font-size: 12px;
+      font-weight: 600;
     }
 
-    .metric-val {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--text);
-      font-variant-numeric: tabular-nums;
-    }
+    .nearest-vehicle.show { display: block; }
 
-    .result-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .result-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     .action-btn {
       flex: 1;
@@ -342,118 +250,16 @@
       color: var(--text);
       cursor: pointer;
       text-decoration: none;
-      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    .action-btn:hover {
-      background: var(--surface-muted);
-      border-color: #cbd5e1;
-    }
+    .action-btn:hover { background: var(--surface-muted); }
+    .action-btn.primary { background: var(--text); color: #ffffff; border-color: var(--text); }
 
-    .action-btn.primary {
-      background: var(--text);
-      color: #ffffff;
-      border-color: var(--text);
-    }
-
-    .action-btn.primary:hover {
-      opacity: 0.92;
-    }
-
-    /* Bottom-Left Legend / Controls */
-    .legend-panel {
-      position: fixed;
-      bottom: 16px;
-      left: 14px;
-      z-index: 900;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 10px 12px;
-      min-width: 215px;
-      max-width: 260px;
-      font-size: 12.5px;
-    }
-
-    .legend-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .legend-title {
-      font-weight: 700;
-      font-size: 12.5px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-body {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid #f1f5f9;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .legend-panel.collapsed .legend-body {
-      display: none;
-    }
-
-    .zone-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .zone-toggle {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .zone-toggle input {
-      accent-color: var(--text);
-      cursor: pointer;
-    }
-
-    .swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-
-    .zone-rate {
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--text);
-    }
-
-    .legend-tip {
-      margin-top: 4px;
-      padding-top: 6px;
-      border-top: 1px solid #f1f5f9;
-      font-size: 11px;
-      color: var(--muted);
-      line-height: 1.35;
-    }
-
-    /* Top-Right Map Utility Controls */
     .map-tools {
       position: fixed;
       top: 14px;
       right: 14px;
-      z-index: 900;
+      z-index: 950;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -472,150 +278,160 @@
       align-items: center;
       justify-content: center;
       font-size: 15px;
-      transition: background 0.15s ease, transform 0.1s ease;
     }
 
-    .tool-btn:hover {
-      background: var(--surface-muted);
-    }
+    .tool-btn:hover { background: var(--surface-muted); }
+    .tool-btn.active { background: var(--text); color: #ffffff; border-color: var(--text); }
 
-    .tool-btn:active {
-      transform: scale(0.96);
-    }
-
-    .tool-btn.active {
-      background: var(--text);
-      color: #ffffff;
-      border-color: var(--text);
-    }
-
-    /* Settings Modal */
-    .modal-backdrop {
+    .bottom-left {
       position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.45);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open {
+      bottom: 14px;
+      left: 14px;
+      z-index: 900;
       display: flex;
-    }
-
-    .modal {
-      background: var(--surface);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 360px;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
-    }
-
-    .modal h2 {
-      font-size: 15px;
-      font-weight: 700;
-      margin-bottom: 4px;
-    }
-
-    .modal p {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 14px;
-      line-height: 1.4;
-    }
-
-    .field {
-      margin-bottom: 10px;
-    }
-
-    .field label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .field input {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 13.5px;
-      outline: none;
-    }
-
-    .field input:focus {
-      border-color: var(--blue);
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
+      flex-direction: column;
       gap: 8px;
-      margin-top: 14px;
+      max-width: 290px;
+      width: calc(100vw - 80px);
     }
 
-    /* Custom Depot Pin */
-    .depot-pin {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: #0f172a;
-      color: #ffffff;
-      border: 3px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+
+    .panel-header {
       display: flex;
       align-items: center;
-      justify-content: center;
-      font-size: 13px;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .panel-title {
       font-weight: 700;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+    }
+
+    .panel-controls { display: inline-flex; align-items: center; gap: 5px; }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 3px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-btn:hover { background: var(--surface-muted); }
+    .pill-btn.active { background: var(--blue-bg); color: var(--blue); border-color: #bfdbfe; }
+
+    .panel-body {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid #f1f5f9;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .panel-card.collapsed .panel-body { display: none; }
+
+    .fleet-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--v-color, #2563eb);
+      background: var(--surface-muted);
+      border-radius: 8px;
+      padding: 6px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .fleet-item:hover { background: #eef4ff; }
+    .fleet-item.focused { border-color: var(--v-color, #2563eb); background: #eff6ff; }
+    .fleet-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .fleet-name { font-weight: 700; font-size: 12.5px; color: var(--text); }
+    .fleet-rego { font-size: 11px; font-weight: 600; color: var(--muted); margin-left: 4px; }
+    .fleet-badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+    .fleet-badge.moving { background: #dcfce7; color: #15803d; }
+    .fleet-badge.idle { background: #fef3c7; color: #b45309; }
+    .fleet-badge.stopped { background: #e2e8f0; color: #475569; }
+    .fleet-suburb { font-size: 13.5px; font-weight: 800; color: var(--text); }
+    .fleet-meta { font-size: 11px; color: var(--muted); }
+
+    .zone-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .zone-toggle { display: flex; align-items: center; gap: 7px; cursor: pointer; user-select: none; }
+    .zone-toggle input { accent-color: var(--text); cursor: pointer; }
+    .swatch { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+    .legend-tip { margin-top: 4px; padding-top: 6px; border-top: 1px solid #f1f5f9; font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    .depot-pin {
+      width: 28px; height: 28px; border-radius: 50%; background: #0f172a; color: #ffffff;
+      border: 3px solid #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 13px;
     }
 
     .dest-pin {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: 3px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 3px solid #ffffff; box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
     }
 
-    /* Move Leaflet zoom to bottom-right so it never clashes with search */
-    .leaflet-bottom.leaflet-right {
-      margin-bottom: 10px;
-      margin-right: 4px;
+    .vehicle-pin {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 9px; border-radius: 999px;
+      background: var(--v-color, #2563eb); color: #ffffff;
+      border: 2.5px solid #ffffff; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+      font-size: 12px; font-weight: 800; white-space: nowrap;
+      transform: translate(-50%, -50%);
     }
+
+    .vehicle-pin .pin-suburb {
+      font-weight: 600; opacity: 0.92; font-size: 11px;
+      border-left: 1px solid rgba(255, 255, 255, 0.38); padding-left: 5px;
+    }
+
+    .leaflet-bottom.leaflet-right { margin-bottom: 10px; margin-right: 4px; }
 
     @media (max-width: 600px) {
-      .search-shell {
-        right: 60px;
-      }
-      .legend-panel {
-        max-width: calc(100vw - 80px);
-        min-width: 185px;
-      }
+      .search-shell { right: 60px; }
+      .bottom-left { max-width: calc(100vw - 72px); }
     }
   </style>
 </head>
 <body>
   <div id="map"></div>
 
-  <!-- Search & Result Overlay -->
   <div class="search-shell">
     <form class="search-box" id="search-form" autocomplete="off">
       <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"></circle>
         <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
       </svg>
-      <input
-        id="search-input"
-        type="text"
-        placeholder="Search address, suburb, or postcode (VIC)..."
-        aria-label="Search delivery location"
-      />
-      <button type="button" id="clear-btn" class="icon-btn" title="Clear search" style="display:none;" aria-label="Clear">
+      <input id="search-input" type="text" placeholder="Search address, suburb, or postcode (VIC)..." aria-label="Search delivery location" />
+      <button type="button" id="clear-btn" class="icon-btn" title="Clear search" style="display:none;">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -628,20 +444,18 @@
 
     <div id="result-card" class="result-card" aria-live="polite">
       <div class="result-header">
-        <div>
-          <span id="zone-badge" class="zone-badge zone-blue">
-            <span class="dot"></span>
-            <span id="zone-label">Blue Zone (≤ 30 km)</span>
-          </span>
-        </div>
-        <div id="result-price-wrap" style="display:none;">
-          <div id="result-price" class="result-price"></div>
-          <div id="result-price-sub" class="result-price-sub">delivery tier</div>
-        </div>
+        <span id="zone-badge" class="zone-badge zone-blue">
+          <span class="dot"></span>
+          <span id="zone-label">Blue Zone (≤ 30 km)</span>
+        </span>
+        <button type="button" id="dismiss-btn" class="icon-btn" title="Clear pin">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </div>
-
       <div id="result-address" class="result-address"></div>
-
       <div class="metrics-grid">
         <div class="metric-box">
           <div class="metric-label">Straight-line radius</div>
@@ -652,29 +466,23 @@
           <div id="metric-drive" class="metric-val">Calculating…</div>
         </div>
       </div>
-
+      <div id="nearest-vehicle" class="nearest-vehicle"></div>
       <div class="result-actions">
         <button type="button" id="copy-btn" class="action-btn primary">Copy Summary</button>
         <a id="gmaps-link" class="action-btn" href="#" target="_blank" rel="noopener noreferrer">Google Maps ↗</a>
-        <button type="button" id="dismiss-btn" class="icon-btn" title="Clear pin" aria-label="Clear pin">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
       </div>
     </div>
   </div>
 
-  <!-- Top-Right Quick Tools -->
   <div class="map-tools">
-    <button id="recenter-btn" class="tool-btn" title="Recenter on Lilydale Depot" aria-label="Recenter">
+    <button id="fit-fleet-btn" class="tool-btn" title="Fit Live Vehicles" style="display:none;">🚚</button>
+    <button id="recenter-btn" class="tool-btn" title="Recenter on Lilydale Depot">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path>
       </svg>
     </button>
-    <button id="satellite-btn" class="tool-btn" title="Toggle Satellite View" aria-label="Toggle Satellite">
+    <button id="satellite-btn" class="tool-btn" title="Toggle Satellite View">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
         <polyline points="2 17 12 22 22 17"></polyline>
@@ -683,47 +491,57 @@
     </button>
   </div>
 
-  <!-- Legend Panel -->
-  <div id="legend-panel" class="legend-panel">
-    <div id="legend-header" class="legend-header">
-      <div class="legend-title">🗺️ Delivery Zones</div>
-      <span id="legend-caret" style="color:var(--muted);font-size:11px;">▼</span>
+  <div class="bottom-left">
+    <!-- Live Fleet Panel (auto-enabled when ?fleetApi=<https-proxy-url> is provided) -->
+    <div id="fleet-panel" class="panel-card" style="display:none;">
+      <div id="fleet-header" class="panel-header">
+        <div class="panel-title"><span class="live-dot"></span><span>Live Fleet</span></div>
+        <div class="panel-controls" onclick="event.stopPropagation()">
+          <button id="cycle-btn" class="pill-btn" type="button" title="Cycle focus through each vehicle">Cycle</button>
+          <button id="refresh-fleet-btn" class="pill-btn" type="button" title="Refresh GPS now">↻</button>
+          <span id="fleet-caret" style="color:var(--muted);font-size:11px;">▼</span>
+        </div>
+      </div>
+      <div id="fleet-body" class="panel-body">
+        <div style="font-size:12px;color:var(--muted);">Loading live vehicles…</div>
+      </div>
     </div>
-    <div class="legend-body">
-      <div class="zone-row">
-        <label class="zone-toggle">
-          <input type="checkbox" id="toggle-30" checked />
-          <span class="swatch" style="background:var(--blue);"></span>
-          <span>Blue · 30 km</span>
-        </label>
-        <span class="zone-rate" id="rate-label-30"></span>
+
+    <div id="legend-panel" class="panel-card">
+      <div id="legend-header" class="panel-header">
+        <div class="panel-title">🗺️ Delivery Zones</div>
+        <span id="legend-caret" style="color:var(--muted);font-size:11px;">▼</span>
       </div>
-      <div class="zone-row">
-        <label class="zone-toggle">
-          <input type="checkbox" id="toggle-50" checked />
-          <span class="swatch" style="background:var(--green);"></span>
-          <span>Green · 50 km</span>
-        </label>
-        <span class="zone-rate" id="rate-label-50"></span>
-      </div>
-      <div class="zone-row">
-        <label class="zone-toggle">
-          <input type="checkbox" id="toggle-100" checked />
-          <span class="swatch" style="background:var(--red);"></span>
-          <span>Red · 100 km</span>
-        </label>
-        <span class="zone-rate" id="rate-label-100"></span>
-      </div>
-      <div class="legend-tip">
-        Tip: Search above or <strong>click anywhere</strong> on the map to check a delivery zone.
+      <div class="panel-body">
+        <div class="zone-row">
+          <label class="zone-toggle">
+            <input type="checkbox" id="toggle-30" checked />
+            <span class="swatch" style="background:var(--blue);"></span>
+            <span>Blue · 30 km</span>
+          </label>
+        </div>
+        <div class="zone-row">
+          <label class="zone-toggle">
+            <input type="checkbox" id="toggle-50" checked />
+            <span class="swatch" style="background:var(--green);"></span>
+            <span>Green · 50 km</span>
+          </label>
+        </div>
+        <div class="zone-row">
+          <label class="zone-toggle">
+            <input type="checkbox" id="toggle-100" checked />
+            <span class="swatch" style="background:var(--red);"></span>
+            <span>Red · 100 km</span>
+          </label>
+        </div>
+        <div class="legend-tip">
+          Tip: Search above or <strong>click anywhere</strong> on the map to check a delivery zone.
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // CONFIGURATION — Matches your Google My Maps KML center & radius circles
-    // =========================================================================
     const ORIGIN = {
       name: 'Lilydale Depot',
       address: 'Lilydale, VIC 3140',
@@ -732,47 +550,18 @@
     };
 
     const ZONES = [
-      { key: 'p30',  radiusKm: 30,  name: 'Blue Zone',  color: '#2563eb', badgeClass: 'zone-blue',  fillOpacity: 0.08 },
-      { key: 'p50',  radiusKm: 50,  name: 'Green Zone', color: '#16a34a', badgeClass: 'zone-green', fillOpacity: 0.06 },
-      { key: 'p100', radiusKm: 100, name: 'Red Zone',   color: '#dc2626', badgeClass: 'zone-red',   fillOpacity: 0.04 }
+      { radiusKm: 30,  name: 'Blue Zone',  color: '#2563eb', badgeClass: 'zone-blue',  fillOpacity: 0.08 },
+      { radiusKm: 50,  name: 'Green Zone', color: '#16a34a', badgeClass: 'zone-green', fillOpacity: 0.06 },
+      { radiusKm: 100, name: 'Red Zone',   color: '#dc2626', badgeClass: 'zone-red',   fillOpacity: 0.04 }
     ];
 
-    // Pricing is managed in Notion (optionally passed via embed URL params: ?p30=$150&p50=$220&p100=$350)
-    function loadRates() {
-      const params = new URLSearchParams(window.location.search);
-      return {
-        p30:  (params.get('p30')  || '').trim(),
-        p50:  (params.get('p50')  || '').trim(),
-        p100: (params.get('p100') || '').trim(),
-        pout: (params.get('pout') || '').trim()
-      };
-    }
-
-    const rates = loadRates();
-
-    function syncRateLabels() {
-      document.getElementById('rate-label-30').textContent = rates.p30;
-      document.getElementById('rate-label-50').textContent = rates.p50;
-      document.getElementById('rate-label-100').textContent = rates.p100;
-    }
-
-    // =========================================================================
-    // MAP INITIALIZATION
-    // =========================================================================
     if (typeof window.L === 'undefined') {
       document.getElementById('map').innerHTML =
-        '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#334155;font-size:14px;">' +
-        '<div><strong>Map library could not load.</strong><br/><span style="color:#64748b;font-size:12.5px;">Please check your internet connection or open this map in a standard browser.</span></div>' +
-        '</div>';
+        '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#334155;">Map library could not load. Please check your internet connection.</div>';
       throw new Error('Leaflet failed to load');
     }
 
-    const map = L.map('map', {
-      center: [ORIGIN.lat, ORIGIN.lng],
-      zoom: 9,
-      zoomControl: false
-    });
-
+    const map = L.map('map', { center: [ORIGIN.lat, ORIGIN.lng], zoom: 9, zoomControl: false });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     const streetTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -787,7 +576,6 @@
 
     let isSatellite = false;
 
-    // Draw outer-to-inner circles so hover/layering stays neat
     const circleLayers = {};
     [...ZONES].reverse().forEach((z) => {
       circleLayers[z.radiusKm] = L.circle([ORIGIN.lat, ORIGIN.lng], {
@@ -801,10 +589,8 @@
       }).addTo(map);
     });
 
-    // Fit nicely around the 100km circle on first load
     map.fitBounds(circleLayers[100].getBounds(), { padding: [24, 24] });
 
-    // Origin depot marker
     const depotIcon = L.divIcon({
       className: '',
       html: '<div class="depot-pin" title="Depot">🏭</div>',
@@ -816,46 +602,24 @@
       .addTo(map)
       .bindPopup(`<strong>${ORIGIN.name}</strong><br>${ORIGIN.address}`);
 
-    // Dynamic selection layers
-    let destMarker = null;
-    let straightLine = null;
-    let routeLine = null;
-    let currentSelection = null;
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
 
-    // =========================================================================
-    // DISTANCE & ZONE CALCULATION
-    // =========================================================================
     function haversineKm(lat1, lon1, lat2, lon2) {
       const toRad = (deg) => (deg * Math.PI) / 180;
       const R = 6371.0088;
       const dLat = toRad(lat2 - lat1);
       const dLon = toRad(lon2 - lon1);
-      const a =
-        Math.sin(dLat / 2) ** 2 +
-        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
       return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     }
 
     function classifyZone(km) {
-      if (km <= 30) {
-        return { ...ZONES[0], label: 'Blue Zone (≤ 30 km)', price: rates.p30, outside: false };
-      }
-      if (km <= 50) {
-        return { ...ZONES[1], label: 'Green Zone (30–50 km)', price: rates.p50, outside: false };
-      }
-      if (km <= 100) {
-        return { ...ZONES[2], label: 'Red Zone (50–100 km)', price: rates.p100, outside: false };
-      }
-      return {
-        key: 'pout',
-        radiusKm: null,
-        name: 'Outside 100 km',
-        label: 'Outside 100 km',
-        color: '#d97706',
-        badgeClass: 'zone-outside',
-        price: rates.pout,
-        outside: true
-      };
+      if (km <= 30) return { ...ZONES[0], label: 'Blue Zone (≤ 30 km)' };
+      if (km <= 50) return { ...ZONES[1], label: 'Green Zone (30–50 km)' };
+      if (km <= 100) return { ...ZONES[2], label: 'Red Zone (50–100 km)' };
+      return { label: 'Outside 100 km', color: '#d97706', badgeClass: 'zone-outside' };
     }
 
     function formatDuration(seconds) {
@@ -867,69 +631,238 @@
     }
 
     // =========================================================================
-    // SELECT LOCATION & RENDER RESULT
+    // OPTIONAL LIVE FLEET VIA SECURE HTTPS PROXY (?fleetApi=...&token=...)
+    // (No Netstar API key is ever stored in this public page)
     // =========================================================================
+    let fleetVehicles = [];
+    const vehicleMarkers = new Map();
+    let focusedImei = null;
+    let cycleActive = false;
+    let cycleIdx = -1;
+    let cycleTimer = null;
+
+    function getFleetConfig() {
+      const params = new URLSearchParams(window.location.search);
+      const rawUrl = (params.get('fleetApi') || '').trim();
+      if (!rawUrl) return null;
+      try {
+        const u = new URL(rawUrl, window.location.origin);
+        if (u.protocol !== 'https:' && u.hostname !== 'localhost' && u.hostname !== '127.0.0.1') return null;
+        const token = (params.get('token') || '').trim();
+        if (token && !u.searchParams.has('token')) u.searchParams.set('token', token);
+        return u.toString();
+      } catch {
+        return null;
+      }
+    }
+
+    const fleetApiUrl = getFleetConfig();
+
+    function fitAllFleet() {
+      const pts = [[ORIGIN.lat, ORIGIN.lng]];
+      fleetVehicles.forEach((v) => { if (v.lat != null && v.lng != null) pts.push([v.lat, v.lng]); });
+      if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [80, 80], maxZoom: 13 });
+    }
+
+    function focusVehicle(imei) {
+      const v = fleetVehicles.find((item) => item.imei === imei);
+      if (!v || v.lat == null || v.lng == null) return;
+      focusedImei = imei;
+      renderFleetList();
+      map.flyTo([v.lat, v.lng], 14, { duration: 0.9 });
+      const marker = vehicleMarkers.get(imei);
+      if (marker) marker.openPopup();
+    }
+
+    function renderFleetList() {
+      const body = document.getElementById('fleet-body');
+      if (!fleetVehicles.length) {
+        body.innerHTML = '<div style="font-size:12px;color:var(--muted);">No live vehicles available.</div>';
+        return;
+      }
+      body.innerHTML = fleetVehicles.map((v) => {
+        const dist = v.at_depot ? 'At Lilydale Depot' : (v.distance_from_depot_km != null ? `${v.distance_from_depot_km} km from depot` : '');
+        const meta = [dist, v.last_data_local ? `GPS ${v.last_data_local}` : ''].filter(Boolean).join(' · ');
+        return `<button type="button" class="fleet-item${v.imei === focusedImei ? ' focused' : ''}" data-imei="${escapeHtml(v.imei)}" style="--v-color:${escapeHtml(v.color)}">
+          <div class="fleet-item-top">
+            <span class="fleet-name">${escapeHtml(v.name)}<span class="fleet-rego">${escapeHtml(v.rego)}</span></span>
+            <span class="fleet-badge ${escapeHtml(v.state || 'stopped')}">${escapeHtml(v.status)}</span>
+          </div>
+          <div class="fleet-suburb">${escapeHtml(v.suburb)}</div>
+          <div class="fleet-meta">${escapeHtml(meta)}</div>
+        </button>`;
+      }).join('');
+      body.querySelectorAll('.fleet-item').forEach((btn) => {
+        btn.addEventListener('click', () => focusVehicle(btn.dataset.imei));
+      });
+    }
+
+    function renderFleetMarkers() {
+      const seen = new Set();
+      fleetVehicles.forEach((v, idx) => {
+        if (v.lat == null || v.lng == null) return;
+        seen.add(v.imei);
+        const emoji = v.type === 'ute' ? '🛻' : '🚚';
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="vehicle-pin" style="--v-color:${escapeHtml(v.color)}">${emoji} ${escapeHtml(v.name)}<span class="pin-suburb">${escapeHtml(v.suburb)}</span></div>`,
+          iconSize: [0, 0]
+        });
+        const popupHtml = `
+          <div style="font-family:inherit;min-width:190px;line-height:1.4;">
+            <strong style="font-size:13.5px;">${escapeHtml(v.label)}</strong><br/>
+            <span style="font-size:12px;font-weight:700;">${escapeHtml(v.suburb)}</span> · <span style="font-size:12px;">${escapeHtml(v.status)}</span><br/>
+            <span style="font-size:11.5px;color:#475569;">${escapeHtml(v.short_address || v.location)}</span><br/>
+            <span style="font-size:11px;color:#64748b;">Ignition: ${escapeHtml(v.ignition)} · Last GPS: ${escapeHtml(v.last_data_local || '—')}</span>
+          </div>
+        `;
+        if (vehicleMarkers.has(v.imei)) {
+          const m = vehicleMarkers.get(v.imei);
+          m.setLatLng([v.lat, v.lng]);
+          m.setIcon(icon);
+          m.setPopupContent(popupHtml);
+        } else {
+          const m = L.marker([v.lat, v.lng], { icon, zIndexOffset: 700 + idx })
+            .addTo(map)
+            .bindPopup(popupHtml)
+            .on('click', () => { focusedImei = v.imei; renderFleetList(); });
+          vehicleMarkers.set(v.imei, m);
+        }
+      });
+      for (const [imei, marker] of vehicleMarkers.entries()) {
+        if (!seen.has(imei)) { map.removeLayer(marker); vehicleMarkers.delete(imei); }
+      }
+    }
+
+    async function refreshFleet() {
+      if (!fleetApiUrl) return;
+      try {
+        const res = await fetch(fleetApiUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        const payload = json.data || json;
+        fleetVehicles = payload.vehicles || [];
+        renderFleetMarkers();
+        renderFleetList();
+        if (currentSelection) updateNearestVehicle();
+      } catch (err) {
+        if (!fleetVehicles.length) {
+          document.getElementById('fleet-body').innerHTML =
+            `<div style="font-size:12px;color:#b91c1c;">Fleet sync error: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    if (fleetApiUrl) {
+      document.getElementById('fleet-panel').style.display = 'block';
+      document.getElementById('fit-fleet-btn').style.display = 'flex';
+      document.getElementById('legend-panel').classList.add('collapsed');
+      document.getElementById('legend-caret').textContent = '▲';
+
+      document.getElementById('fleet-header').addEventListener('click', () => {
+        const collapsed = document.getElementById('fleet-panel').classList.toggle('collapsed');
+        document.getElementById('fleet-caret').textContent = collapsed ? '▲' : '▼';
+      });
+      document.getElementById('refresh-fleet-btn').addEventListener('click', refreshFleet);
+      document.getElementById('fit-fleet-btn').addEventListener('click', fitAllFleet);
+      document.getElementById('cycle-btn').addEventListener('click', () => {
+        cycleActive = !cycleActive;
+        const btn = document.getElementById('cycle-btn');
+        btn.classList.toggle('active', cycleActive);
+        btn.textContent = cycleActive ? 'Cycle: On' : 'Cycle';
+        if (cycleTimer) clearInterval(cycleTimer);
+        cycleTimer = null;
+        if (!cycleActive) return;
+        const step = () => {
+          if (!fleetVehicles.length) return;
+          cycleIdx = (cycleIdx >= fleetVehicles.length - 1) ? -1 : cycleIdx + 1;
+          if (cycleIdx < 0) { focusedImei = null; renderFleetList(); fitAllFleet(); }
+          else focusVehicle(fleetVehicles[cycleIdx].imei);
+        };
+        step();
+        cycleTimer = setInterval(step, 12000);
+      });
+
+      refreshFleet();
+      setInterval(refreshFleet, 30000);
+    }
+
+    // =========================================================================
+    // ADDRESS SEARCH & ZONE CHECK
+    // =========================================================================
+    let destMarker = null;
+    let straightLine = null;
+    let routeLine = null;
+    let currentSelection = null;
+    let routeFetchSeq = 0;
+
     const resultCard = document.getElementById('result-card');
     const zoneBadge = document.getElementById('zone-badge');
     const zoneLabel = document.getElementById('zone-label');
-    const resultPrice = document.getElementById('result-price');
-    const resultPriceSub = document.getElementById('result-price-sub');
     const resultAddress = document.getElementById('result-address');
     const metricRadius = document.getElementById('metric-radius');
     const metricDrive = document.getElementById('metric-drive');
+    const nearestVehicleEl = document.getElementById('nearest-vehicle');
     const gmapsLink = document.getElementById('gmaps-link');
     const copyBtn = document.getElementById('copy-btn');
 
-    let routeFetchSeq = 0;
+    function updateNearestVehicle() {
+      if (!currentSelection || !fleetVehicles.length) {
+        nearestVehicleEl.classList.remove('show');
+        return;
+      }
+      let best = null;
+      let bestKm = Infinity;
+      fleetVehicles.forEach((v) => {
+        if (v.lat == null || v.lng == null) return;
+        const d = haversineKm(v.lat, v.lng, currentSelection.lat, currentSelection.lng);
+        if (d < bestKm) { bestKm = d; best = v; }
+      });
+      if (!best) { nearestVehicleEl.classList.remove('show'); return; }
+      currentSelection.nearest = `${best.name} in ${best.suburb} (${bestKm.toFixed(1)} km away)`;
+      nearestVehicleEl.textContent = `🚚 Closest vehicle: ${best.name} (${best.suburb}) · ${bestKm.toFixed(1)} km away`;
+      nearestVehicleEl.classList.add('show');
+    }
+
+    function clearSelectionVisuals() {
+      if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
+      if (straightLine) { map.removeLayer(straightLine); straightLine = null; }
+      if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    }
 
     async function selectDestination(lat, lng, displayAddress) {
       clearSelectionVisuals();
-
       const straightKm = haversineKm(ORIGIN.lat, ORIGIN.lng, lat, lng);
       const zone = classifyZone(straightKm);
+      currentSelection = { lat, lng, address: displayAddress, straightKm, driveText: null, zone, nearest: null };
 
-      currentSelection = {
-        lat,
-        lng,
-        address: displayAddress,
-        straightKm,
-        driveText: null,
-        zone
-      };
-
-      // Destination marker
       const pinIcon = L.divIcon({
         className: '',
         html: `<div class="dest-pin" style="background:${zone.color};"></div>`,
         iconSize: [22, 22],
         iconAnchor: [11, 11]
       });
-
       destMarker = L.marker([lat, lng], { icon: pinIcon, zIndexOffset: 600 }).addTo(map);
+      straightLine = L.polyline([[ORIGIN.lat, ORIGIN.lng], [lat, lng]], {
+        color: zone.color, weight: 2, dashArray: '6 6', opacity: 0.8
+      }).addTo(map);
 
-      // Dashed straight-line radius indicator
-      straightLine = L.polyline(
-        [[ORIGIN.lat, ORIGIN.lng], [lat, lng]],
-        { color: zone.color, weight: 2, dashArray: '6 6', opacity: 0.8 }
-      ).addTo(map);
-
-      // Fit both origin and destination in view, keeping clear of overlays on wide screens
-      const bounds = L.latLngBounds([[ORIGIN.lat, ORIGIN.lng], [lat, lng]]);
       const isWide = map.getSize().x > 820;
-      map.fitBounds(bounds, {
-        paddingTopLeft: isWide ? [460, 100] : [40, 260],
-        paddingBottomRight: isWide ? [60, 100] : [40, 90],
+      map.fitBounds(L.latLngBounds([[ORIGIN.lat, ORIGIN.lng], [lat, lng]]), {
+        paddingTopLeft: isWide ? [450, 90] : [40, 240],
+        paddingBottomRight: isWide ? [60, 90] : [40, 90],
         maxZoom: 14
       });
 
-      // Update result card UI
-      renderResultCard();
+      zoneBadge.className = `zone-badge ${zone.badgeClass}`;
+      zoneLabel.textContent = zone.label;
+      resultAddress.textContent = displayAddress;
+      metricRadius.textContent = `${straightKm.toFixed(1)} km`;
       metricDrive.textContent = 'Calculating…';
-
-      // Google Maps directions deep link
+      updateNearestVehicle();
+      resultCard.classList.add('open');
       gmapsLink.href = `https://www.google.com/maps/dir/?api=1&origin=${ORIGIN.lat},${ORIGIN.lng}&destination=${lat},${lng}&travelmode=driving`;
 
-      // Fetch estimated road route via public OSRM
       const seq = ++routeFetchSeq;
       try {
         const res = await fetch(
@@ -938,57 +871,131 @@
         if (!res.ok) throw new Error('Route unavailable');
         const data = await res.json();
         if (seq !== routeFetchSeq) return;
-
         if (data.routes && data.routes[0]) {
           const r = data.routes[0];
-          const driveKm = (r.distance / 1000).toFixed(1);
-          const dur = formatDuration(r.duration);
-          const driveText = `${driveKm} km · ${dur}`;
+          const driveText = `${(r.distance / 1000).toFixed(1)} km · ${formatDuration(r.duration)}`;
           currentSelection.driveText = driveText;
           metricDrive.textContent = driveText;
-
           const coords = r.geometry.coordinates.map(([x, y]) => [y, x]);
-          routeLine = L.polyline(coords, {
-            color: zone.color,
-            weight: 3.5,
-            opacity: 0.65
-          }).addTo(map);
+          routeLine = L.polyline(coords, { color: zone.color, weight: 3.5, opacity: 0.65 }).addTo(map);
         } else {
           metricDrive.textContent = 'Unavailable';
         }
       } catch {
-        if (seq === routeFetchSeq) {
-          metricDrive.textContent = 'Unavailable';
-        }
+        if (seq === routeFetchSeq) metricDrive.textContent = 'Unavailable';
       }
     }
 
-    function renderResultCard() {
-      if (!currentSelection) return;
-      const { address, straightKm } = currentSelection;
-      const zone = classifyZone(straightKm);
-      currentSelection.zone = zone;
+    const searchForm = document.getElementById('search-form');
+    const searchInput = document.getElementById('search-input');
+    const searchBtn = document.getElementById('search-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const suggestionsEl = document.getElementById('suggestions');
+    let debounceTimer = null;
+    let currentSuggestions = [];
+    let activeIdx = -1;
+    let searchAbort = null;
 
-      zoneBadge.className = `zone-badge ${zone.badgeClass}`;
-      zoneLabel.textContent = zone.label;
-      const priceWrap = document.getElementById('result-price-wrap');
-      if (zone.price) {
-        resultPrice.textContent = zone.price;
-        resultPriceSub.textContent = zone.outside ? 'custom freight' : `${zone.radiusKm} km radius tier`;
-        priceWrap.style.display = 'block';
-      } else {
-        priceWrap.style.display = 'none';
+    async function searchArcGIS(query, signal) {
+      const url = new URL('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates');
+      url.searchParams.set('f', 'json');
+      url.searchParams.set('SingleLine', query);
+      url.searchParams.set('sourceCountry', 'AUS');
+      url.searchParams.set('location', `${ORIGIN.lng},${ORIGIN.lat}`);
+      url.searchParams.set('maxLocations', '6');
+      const res = await fetch(url.toString(), { signal });
+      if (!res.ok) throw new Error('ArcGIS error');
+      const data = await res.json();
+      return (data.candidates || []).map((c) => {
+        const parts = (c.address || '').split(', ');
+        return { title: parts[0] || c.address, subtitle: parts.slice(1).join(', ') || 'Australia', full: c.address, lat: c.location.y, lng: c.location.x };
+      });
+    }
+
+    async function searchNominatim(query, signal) {
+      const url = new URL('https://nominatim.openstreetmap.org/search');
+      url.searchParams.set('q', query);
+      url.searchParams.set('format', 'jsonv2');
+      url.searchParams.set('countrycodes', 'au');
+      url.searchParams.set('limit', '5');
+      url.searchParams.set('viewbox', '140.9,-33.9,150.0,-39.2');
+      const res = await fetch(url.toString(), { signal });
+      if (!res.ok) throw new Error('Nominatim error');
+      const items = await res.json();
+      return items.map((item) => {
+        const parts = item.display_name.split(', ');
+        return { title: parts[0], subtitle: parts.slice(1, 4).join(', '), full: parts.slice(0, 4).join(', '), lat: parseFloat(item.lat), lng: parseFloat(item.lon) };
+      });
+    }
+
+    async function runGeocode(query) {
+      if (searchAbort) searchAbort.abort();
+      searchAbort = new AbortController();
+      const { signal } = searchAbort;
+      let results = [];
+      try { results = await searchArcGIS(query, signal); } catch (e) { if (e.name === 'AbortError') return null; }
+      if (!results.length) {
+        try { results = await searchNominatim(query, signal); } catch (e) { if (e.name === 'AbortError') return null; }
       }
-      resultAddress.textContent = address;
-      metricRadius.textContent = `${straightKm.toFixed(1)} km`;
-      resultCard.classList.add('open');
+      return results;
     }
 
-    function clearSelectionVisuals() {
-      if (destMarker) { map.removeLayer(destMarker); destMarker = null; }
-      if (straightLine) { map.removeLayer(straightLine); straightLine = null; }
-      if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    function closeSuggestions() { suggestionsEl.classList.remove('open'); currentSuggestions = []; activeIdx = -1; }
+
+    function pickSuggestion(idx) {
+      const item = currentSuggestions[idx];
+      if (!item) return;
+      searchInput.value = item.full;
+      clearBtn.style.display = 'inline-flex';
+      closeSuggestions();
+      selectDestination(item.lat, item.lng, item.full);
     }
+
+    function renderSuggestions(items, statusText = null) {
+      currentSuggestions = items || [];
+      activeIdx = -1;
+      suggestionsEl.innerHTML = '';
+      if (statusText) {
+        suggestionsEl.innerHTML = `<div class="suggestion-status">${escapeHtml(statusText)}</div>`;
+        suggestionsEl.classList.add('open');
+        return;
+      }
+      if (!currentSuggestions.length) { suggestionsEl.classList.remove('open'); return; }
+      currentSuggestions.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suggestion-item';
+        btn.innerHTML = `<span class="suggestion-title">${escapeHtml(item.title)}</span><span class="suggestion-sub">${escapeHtml(item.subtitle)}</span>`;
+        btn.addEventListener('click', () => pickSuggestion(idx));
+        suggestionsEl.appendChild(btn);
+      });
+      suggestionsEl.classList.add('open');
+    }
+
+    searchInput.addEventListener('input', () => {
+      const q = searchInput.value.trim();
+      clearBtn.style.display = q ? 'inline-flex' : 'none';
+      clearTimeout(debounceTimer);
+      if (q.length < 3) { closeSuggestions(); return; }
+      debounceTimer = setTimeout(async () => {
+        renderSuggestions([], 'Searching…');
+        const results = await runGeocode(q);
+        if (results === null) return;
+        renderSuggestions(results, results.length ? null : 'No matches found — try adding suburb or postcode');
+      }, 260);
+    });
+
+    searchForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) return;
+      searchBtn.disabled = true;
+      renderSuggestions([], 'Searching…');
+      const results = await runGeocode(q);
+      searchBtn.disabled = false;
+      if (results && results.length) { currentSuggestions = results; pickSuggestion(0); }
+      else renderSuggestions([], 'No Australian location found.');
+    });
 
     function clearAll() {
       routeFetchSeq++;
@@ -1000,327 +1007,45 @@
       closeSuggestions();
     }
 
-    // =========================================================================
-    // GEOCODING & AUTOCOMPLETE (Photon primary + Nominatim fallback, AU-biased)
-    // =========================================================================
-    const searchForm = document.getElementById('search-form');
-    const searchInput = document.getElementById('search-input');
-    const searchBtn = document.getElementById('search-btn');
-    const clearBtn = document.getElementById('clear-btn');
-    const suggestionsEl = document.getElementById('suggestions');
-
-    let debounceTimer = null;
-    let currentSuggestions = [];
-    let activeIdx = -1;
-    let searchAbort = null;
-
-    function formatPhotonFeature(f) {
-      const p = f.properties || {};
-      const streetPart = [p.housenumber, p.street].filter(Boolean).join(' ');
-      const primary = p.name && p.name !== streetPart ? p.name : (streetPart || p.locality || p.city || p.postcode || 'Location');
-      const details = [
-        streetPart && streetPart !== primary ? streetPart : null,
-        p.district || p.locality || p.city,
-        p.state,
-        p.postcode
-      ].filter(Boolean);
-      const uniqueDetails = [...new Set(details)].join(', ');
-      const full = uniqueDetails ? `${primary}, ${uniqueDetails}` : primary;
-      return {
-        title: primary,
-        subtitle: uniqueDetails || p.country || 'Australia',
-        full,
-        lat: f.geometry.coordinates[1],
-        lng: f.geometry.coordinates[0]
-      };
-    }
-
-    async function searchPhoton(query, signal) {
-      // Biased to Lilydale, VIC; filter client-side to Australia if needed
-      const url = new URL('https://photon.komoot.io/api/');
-      url.searchParams.set('q', query);
-      url.searchParams.set('limit', '8');
-      url.searchParams.set('lat', String(ORIGIN.lat));
-      url.searchParams.set('lon', String(ORIGIN.lng));
-      url.searchParams.set('lang', 'en');
-
-      const res = await fetch(url.toString(), { signal });
-      if (!res.ok) throw new Error('Photon error ' + res.status);
-      const data = await res.json();
-      const features = (data.features || []).filter((f) => {
-        const c = (f.properties && f.properties.countrycode || '').toUpperCase();
-        return !c || c === 'AU';
-      });
-      return features.slice(0, 6).map(formatPhotonFeature);
-    }
-
-    async function searchNominatim(query, signal) {
-      const url = new URL('https://nominatim.openstreetmap.org/search');
-      url.searchParams.set('q', query);
-      url.searchParams.set('format', 'jsonv2');
-      url.searchParams.set('addressdetails', '1');
-      url.searchParams.set('countrycodes', 'au');
-      url.searchParams.set('limit', '6');
-      // Bias towards Victoria (left,top,right,bottom)
-      url.searchParams.set('viewbox', '140.9,-33.9,150.0,-39.2');
-
-      const res = await fetch(url.toString(), { signal });
-      if (!res.ok) throw new Error('Nominatim error ' + res.status);
-      const items = await res.json();
-      return items.map((item) => {
-        const parts = item.display_name.split(', ');
-        return {
-          title: parts[0],
-          subtitle: parts.slice(1, 4).join(', '),
-          full: parts.slice(0, 4).join(', '),
-          lat: parseFloat(item.lat),
-          lng: parseFloat(item.lon)
-        };
-      });
-    }
-
-    async function searchArcGIS(query, signal) {
-      // Free ArcGIS World Geocoder fallback — excellent for Australian street addresses & postcodes
-      const url = new URL('https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates');
-      url.searchParams.set('f', 'json');
-      url.searchParams.set('SingleLine', query);
-      url.searchParams.set('sourceCountry', 'AUS');
-      url.searchParams.set('location', `${ORIGIN.lng},${ORIGIN.lat}`);
-      url.searchParams.set('maxLocations', '6');
-
-      const res = await fetch(url.toString(), { signal });
-      if (!res.ok) throw new Error('ArcGIS error ' + res.status);
-      const data = await res.json();
-      return (data.candidates || []).map((c) => {
-        const parts = (c.address || '').split(', ');
-        return {
-          title: parts[0] || c.address,
-          subtitle: parts.slice(1).join(', ') || 'Australia',
-          full: c.address,
-          lat: c.location.y,
-          lng: c.location.x
-        };
-      });
-    }
-
-    async function runGeocode(query, allowFallback = false) {
-      if (searchAbort) searchAbort.abort();
-      searchAbort = new AbortController();
-      const { signal } = searchAbort;
-
-      let results = [];
-      try {
-        results = await searchArcGIS(query, signal);
-      } catch (err) {
-        if (err.name === 'AbortError') return null;
-      }
-
-      if (results.length === 0) {
-        try {
-          results = await searchPhoton(query, signal);
-        } catch (err) {
-          if (err.name === 'AbortError') return null;
-        }
-      }
-
-      if (results.length === 0 || (allowFallback && results.length < 2)) {
-        try {
-          const nom = await searchNominatim(query, signal);
-          if (results.length === 0) results = nom;
-        } catch (err) {
-          if (err.name === 'AbortError') return null;
-        }
-      }
-      return results;
-    }
-
-    function renderSuggestions(items, statusText = null) {
-      currentSuggestions = items || [];
-      activeIdx = -1;
-      suggestionsEl.innerHTML = '';
-
-      if (statusText) {
-        suggestionsEl.innerHTML = `<div class="suggestion-status">${statusText}</div>`;
-        suggestionsEl.classList.add('open');
-        return;
-      }
-
-      if (!currentSuggestions.length) {
-        suggestionsEl.classList.remove('open');
-        return;
-      }
-
-      currentSuggestions.forEach((item, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'suggestion-item';
-        btn.setAttribute('role', 'option');
-        btn.innerHTML = `
-          <span class="suggestion-title">${escapeHtml(item.title)}</span>
-          <span class="suggestion-sub">${escapeHtml(item.subtitle)}</span>
-        `;
-        btn.addEventListener('click', () => pickSuggestion(idx));
-        suggestionsEl.appendChild(btn);
-      });
-      suggestionsEl.classList.add('open');
-    }
-
-    function closeSuggestions() {
-      suggestionsEl.classList.remove('open');
-      currentSuggestions = [];
-      activeIdx = -1;
-    }
-
-    function pickSuggestion(idx) {
-      const item = currentSuggestions[idx];
-      if (!item) return;
-      searchInput.value = item.full;
-      clearBtn.style.display = 'inline-flex';
-      closeSuggestions();
-      selectDestination(item.lat, item.lng, item.full);
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (c) => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[c]));
-    }
-
-    searchInput.addEventListener('input', () => {
-      const q = searchInput.value.trim();
-      clearBtn.style.display = q ? 'inline-flex' : 'none';
-      clearTimeout(debounceTimer);
-
-      if (q.length < 3) {
-        closeSuggestions();
-        return;
-      }
-
-      debounceTimer = setTimeout(async () => {
-        renderSuggestions([], 'Searching…');
-        const results = await runGeocode(q, false);
-        if (results === null) return;
-        if (results.length === 0) {
-          renderSuggestions([], 'No matches yet — try adding a suburb or postcode (e.g. VIC 3140)');
-        } else {
-          renderSuggestions(results);
-        }
-      }, 260);
-    });
-
-    searchInput.addEventListener('keydown', (e) => {
-      if (!currentSuggestions.length) return;
-      const items = suggestionsEl.querySelectorAll('.suggestion-item');
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        activeIdx = (activeIdx + 1) % items.length;
-        items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        activeIdx = (activeIdx - 1 + items.length) % items.length;
-        items.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
-      } else if (e.key === 'Escape') {
-        closeSuggestions();
-      } else if (e.key === 'Enter' && activeIdx >= 0) {
-        e.preventDefault();
-        pickSuggestion(activeIdx);
-      }
-    });
-
-    searchForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const q = searchInput.value.trim();
-      if (!q) return;
-
-      if (activeIdx >= 0 && currentSuggestions[activeIdx]) {
-        pickSuggestion(activeIdx);
-        return;
-      }
-
-      searchBtn.disabled = true;
-      renderSuggestions([], 'Searching…');
-      const results = await runGeocode(q, true);
-      searchBtn.disabled = false;
-
-      if (results && results.length > 0) {
-        currentSuggestions = results;
-        pickSuggestion(0);
-      } else {
-        renderSuggestions([], 'No Australian location found. Try including suburb or postcode.');
-      }
-    });
-
     clearBtn.addEventListener('click', clearAll);
     document.getElementById('dismiss-btn').addEventListener('click', clearAll);
+    document.addEventListener('click', (e) => { if (!e.target.closest('.search-shell')) closeSuggestions(); });
 
-    // Close suggestions when clicking outside
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('.search-shell')) {
-        closeSuggestions();
-      }
-    });
-
-    // =========================================================================
-    // CLICK ANYWHERE ON MAP TO DROP PIN + REVERSE GEOCODE
-    // =========================================================================
     map.on('click', async (e) => {
       closeSuggestions();
       const { lat, lng } = e.latlng;
-      const fallbackLabel = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-      selectDestination(lat, lng, fallbackLabel);
-
+      selectDestination(lat, lng, `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
       try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`
-        );
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
         if (!res.ok) return;
         const data = await res.json();
-        if (data.display_name && currentSelection && currentSelection.lat === lat && currentSelection.lng === lng) {
+        if (data.display_name && currentSelection && currentSelection.lat === lat) {
           const shortAddr = data.display_name.split(', ').slice(0, 4).join(', ');
           currentSelection.address = shortAddr;
           resultAddress.textContent = shortAddr;
           searchInput.value = shortAddr;
           clearBtn.style.display = 'inline-flex';
         }
-      } catch {
-        // Keep lat/lng label if reverse geocoding is unavailable
-      }
+      } catch {}
     });
 
-    // =========================================================================
-    // COPY QUOTE SUMMARY
-    // =========================================================================
     copyBtn.addEventListener('click', async () => {
       if (!currentSelection) return;
-      const { address, straightKm, driveText, zone } = currentSelection;
-      const zoneSummary = zone.price ? `${zone.label} (${zone.price})` : zone.label;
       const parts = [
-        `Delivery Check: ${address}`,
-        `Zone: ${zoneSummary}`,
-        `Radius: ${straightKm.toFixed(1)} km`
+        `Delivery Check: ${currentSelection.address}`,
+        `Zone: ${currentSelection.zone.label}`,
+        `Radius: ${currentSelection.straightKm.toFixed(1)} km`
       ];
-      if (driveText) parts.push(`Est. Drive: ${driveText}`);
-      const summary = parts.join(' | ');
-
-      try {
-        await navigator.clipboard.writeText(summary);
-        copyBtn.textContent = 'Copied ✓';
-      } catch {
-        // Fallback for restricted iframe clipboard permissions
-        const ta = document.createElement('textarea');
-        ta.value = summary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        copyBtn.textContent = 'Copied ✓';
+      if (currentSelection.driveText) parts.push(`Est. Drive: ${currentSelection.driveText}`);
+      if (currentSelection.nearest) parts.push(`Nearest Vehicle: ${currentSelection.nearest}`);
+      const text = parts.join(' | ');
+      try { await navigator.clipboard.writeText(text); } catch {
+        const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
       }
-      setTimeout(() => { copyBtn.textContent = 'Copy Summary'; }, 1600);
+      copyBtn.textContent = 'Copied ✓';
+      setTimeout(() => { copyBtn.textContent = 'Copy Summary'; }, 1500);
     });
 
-    // =========================================================================
-    // LEGEND TOGGLES, MAP TOOLS & SETTINGS MODAL
-    // =========================================================================
     [30, 50, 100].forEach((km) => {
       document.getElementById(`toggle-${km}`).addEventListener('change', (e) => {
         if (e.target.checked) circleLayers[km].addTo(map);
@@ -1328,31 +1053,20 @@
       });
     });
 
-    const legendPanel = document.getElementById('legend-panel');
-    const legendCaret = document.getElementById('legend-caret');
     document.getElementById('legend-header').addEventListener('click', () => {
-      const collapsed = legendPanel.classList.toggle('collapsed');
-      legendCaret.textContent = collapsed ? '▲' : '▼';
+      const collapsed = document.getElementById('legend-panel').classList.toggle('collapsed');
+      document.getElementById('legend-caret').textContent = collapsed ? '▲' : '▼';
     });
 
-    document.getElementById('recenter-btn').addEventListener('click', () => {
-      map.fitBounds(circleLayers[100].getBounds(), { padding: [24, 24] });
-    });
+    document.getElementById('recenter-btn').addEventListener('click', () => map.fitBounds(circleLayers[100].getBounds(), { padding: [24, 24] }));
 
-    const satelliteBtn = document.getElementById('satellite-btn');
-    satelliteBtn.addEventListener('click', () => {
+    const satBtn = document.getElementById('satellite-btn');
+    satBtn.addEventListener('click', () => {
       isSatellite = !isSatellite;
-      satelliteBtn.classList.toggle('active', isSatellite);
-      if (isSatellite) {
-        map.removeLayer(streetTiles);
-        satelliteTiles.addTo(map);
-      } else {
-        map.removeLayer(satelliteTiles);
-        streetTiles.addTo(map);
-      }
+      satBtn.classList.toggle('active', isSatellite);
+      if (isSatellite) { map.removeLayer(streetTiles); satelliteTiles.addTo(map); }
+      else { map.removeLayer(satelliteTiles); streetTiles.addTo(map); }
     });
-
-    syncRateLabels();
   </script>
 </body>
 </html>
