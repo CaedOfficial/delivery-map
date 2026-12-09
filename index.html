@@ -668,6 +668,7 @@
       const v = fleetVehicles.find((item) => item.imei === imei);
       if (!v || v.lat == null || v.lng == null) return;
       focusedImei = imei;
+      vehicleMarkers.forEach((marker, key) => marker.setZIndexOffset(key === imei ? 1000 : 700));
       renderFleetList();
       map.flyTo([v.lat, v.lng], 14, { duration: 0.9 });
       const marker = vehicleMarkers.get(imei);
@@ -699,13 +700,18 @@
 
     function renderFleetMarkers() {
       const seen = new Set();
+      const bucketCounts = new Map();
       fleetVehicles.forEach((v, idx) => {
         if (v.lat == null || v.lng == null) return;
         seen.add(v.imei);
+        const key = `${v.lat.toFixed(3)},${v.lng.toFixed(3)}`;
+        const slot = bucketCounts.get(key) || 0;
+        bucketCounts.set(key, slot + 1);
+        const offsetY = slot === 0 ? -15 : slot === 1 ? 18 : -44;
         const emoji = v.type === 'ute' ? '🛻' : '🚚';
         const icon = L.divIcon({
           className: '',
-          html: `<div class="vehicle-pin" style="--v-color:${escapeHtml(v.color)}">${emoji} ${escapeHtml(v.name)}<span class="pin-suburb">${escapeHtml(v.suburb)}</span></div>`,
+          html: `<div class="vehicle-pin" style="--v-color:${escapeHtml(v.color)};margin-top:${offsetY}px">${emoji} ${escapeHtml(v.name)}<span class="pin-suburb">${escapeHtml(v.suburb)}</span></div>`,
           iconSize: [0, 0]
         });
         const popupHtml = `
@@ -943,6 +949,8 @@
     function closeSuggestions() { suggestionsEl.classList.remove('open'); currentSuggestions = []; activeIdx = -1; }
 
     function pickSuggestion(idx) {
+      clearTimeout(debounceTimer);
+      if (searchAbort) searchAbort.abort();
       const item = currentSuggestions[idx];
       if (!item) return;
       searchInput.value = item.full;
@@ -987,6 +995,7 @@
 
     searchForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      clearTimeout(debounceTimer);
       const q = searchInput.value.trim();
       if (!q) return;
       searchBtn.disabled = true;
