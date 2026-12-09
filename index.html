@@ -440,6 +440,9 @@
     }
 
     .delivery-item.tmrw { border-left-color: #6366f1; }
+    .delivery-item.delivered { border-left-color: #16a34a; opacity: 0.78; }
+    .delivery-item.likely { border-left-color: #d97706; }
+    .delivery-item.onsite { border-left-color: #2563eb; }
     .delivery-item:hover { background: #fff7ed; }
     .delivery-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .delivery-loc { font-size: 13px; font-weight: 800; color: var(--text); }
@@ -447,6 +450,9 @@
     .delivery-meta { font-size: 11px; color: var(--muted); }
     .del-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
     .del-badge.ok { background: #dcfce7; color: #15803d; }
+    .del-badge.delivered { background: #16a34a; color: #ffffff; }
+    .del-badge.likely { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .del-badge.onsite { background: #dbeafe; color: #1d4ed8; }
     .del-badge.pending { background: #fef3c7; color: #b45309; }
     .del-badge.tmrw { background: #e0e7ff; color: #4338ca; }
 
@@ -467,6 +473,9 @@
     }
 
     .delivery-pin.tmrw { background: #6366f1; }
+    .delivery-pin.delivered { background: #16a34a; }
+    .delivery-pin.likely { background: #d97706; }
+    .delivery-pin.onsite { background: #2563eb; }
 
     @media (max-width: 720px) {
       .search-shell { right: 60px; }
@@ -785,12 +794,28 @@
       body.innerHTML = items.map((d, idx) => {
         const stopNum = idx + 1;
         const nearest = nearestVehicleTo(d.lat, d.lng);
+        const delStatus = d.delivered ? 'Delivered' : (d.delivery_status || 'Pending');
+        const stateCls = d.day === 'tomorrow' ? 'tmrw'
+          : delStatus === 'Delivered' ? 'delivered'
+          : delStatus === 'Likely Delivered' ? 'likely'
+          : delStatus === 'On Site' ? 'onsite'
+          : '';
+        const pinPrefix = delStatus === 'Delivered' ? '✓'
+          : delStatus === 'Likely Delivered' ? '~✓'
+          : delStatus === 'On Site' ? '🚚'
+          : '📦';
         const dayBadge = d.day === 'tomorrow'
           ? '<span class="del-badge tmrw">Tomorrow</span>'
+          : delStatus === 'Delivered' ? '<span class="del-badge delivered">Delivered ✓</span>'
+          : delStatus === 'Likely Delivered' ? '<span class="del-badge likely">Likely Delivered</span>'
+          : delStatus === 'On Site' ? '<span class="del-badge onsite">On Site</span>'
           : (d.contacted ? '<span class="del-badge ok">Contacted ✓</span>' : '<span class="del-badge pending">Pending</span>');
         const metaParts = [];
-        if (d.distance_from_depot_km != null) metaParts.push(`${d.distance_from_depot_km} km from depot`);
-        if (nearest) metaParts.push(`${nearest.vehicle.name} ${nearest.km.toFixed(1)} km away`);
+        if (d.delivery_note) metaParts.push(d.delivery_note);
+        else {
+          if (d.distance_from_depot_km != null) metaParts.push(`${d.distance_from_depot_km} km from depot`);
+          if (nearest) metaParts.push(`${nearest.vehicle.name} ${nearest.km.toFixed(1)} km away`);
+        }
 
         if (d.lat != null && d.lng != null) {
           const bKey = `${d.lat.toFixed(3)},${d.lng.toFixed(3)}`;
@@ -799,16 +824,17 @@
           const offsetY = slot === 0 ? 0 : slot * 28;
           const icon = L.divIcon({
             className: '',
-            html: `<div class="delivery-pin${d.day === 'tomorrow' ? ' tmrw' : ''}" style="margin-top:${offsetY}px">📦 ${stopNum} · ${escapeHtml(d.location)}</div>`,
+            html: `<div class="delivery-pin ${stateCls}" style="margin-top:${offsetY}px">${pinPrefix} ${stopNum} · ${escapeHtml(d.location)}</div>`,
             iconSize: [0, 0]
           });
           const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${ORIGIN.lat},${ORIGIN.lng}&destination=${d.lat},${d.lng}&travelmode=driving`;
           const popupHtml = `
-            <div style="font-family:inherit;max-width:240px;line-height:1.4;">
-              <strong style="font-size:13px;">📦 #${stopNum} · ${escapeHtml(d.location)}</strong><br/>
+            <div style="font-family:inherit;max-width:250px;line-height:1.4;">
+              <strong style="font-size:13px;">${pinPrefix} #${stopNum} · ${escapeHtml(d.location)}</strong><br/>
               <span style="font-size:12px;color:#0f172a;">${escapeHtml(d.job_name)}</span><br/>
-              <span style="font-size:11px;color:#64748b;">${d.day === 'tomorrow' ? 'Tomorrow' : 'Today'} · ${d.contacted ? 'Contacted ✓' : 'Not contacted yet'}</span><br/>
-              ${nearest ? `<span style="font-size:11px;color:#15803d;font-weight:700;">Closest: ${escapeHtml(nearest.vehicle.name)} (${nearest.km.toFixed(1)} km)</span><br/>` : ''}
+              <span style="font-size:11px;color:#64748b;">${d.day === 'tomorrow' ? 'Tomorrow' : 'Today'} · ${escapeHtml(delStatus)}${d.contacted ? ' · Contacted ✓' : ''}</span><br/>
+              ${d.delivery_note ? `<span style="font-size:11px;color:#0f172a;font-weight:600;">${escapeHtml(d.delivery_note)}</span><br/>` : ''}
+              ${nearest && delStatus !== 'Delivered' ? `<span style="font-size:11px;color:#15803d;font-weight:700;">Closest: ${escapeHtml(nearest.vehicle.name)} (${nearest.km.toFixed(1)} km)</span><br/>` : ''}
               <a href="${gmaps}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;color:#2563eb;text-decoration:none;">Google Maps Directions ↗</a>
             </div>
           `;
@@ -818,7 +844,7 @@
           deliveryMarkers.set(d.id, marker);
         }
 
-        return `<button type="button" class="delivery-item${d.day === 'tomorrow' ? ' tmrw' : ''}" data-del-id="${escapeHtml(d.id)}">
+        return `<button type="button" class="delivery-item ${stateCls}" data-del-id="${escapeHtml(d.id)}">
           <div class="delivery-item-top">
             <span class="delivery-loc">#${stopNum} · ${escapeHtml(d.location)}</span>
             ${dayBadge}
