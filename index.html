@@ -560,6 +560,7 @@
       <div id="fleet-header" class="panel-header">
         <div class="panel-title"><span class="live-dot"></span><span>Live Fleet</span></div>
         <div class="panel-controls" onclick="event.stopPropagation()">
+          <button id="trails-btn" class="pill-btn active" type="button" title="Show/hide today's driven routes">🛣️ Trails</button>
           <button id="cycle-btn" class="pill-btn" type="button" title="Cycle focus through each vehicle">Cycle</button>
           <button id="refresh-fleet-btn" class="pill-btn" type="button" title="Refresh GPS now">↻</button>
           <span id="fleet-caret" style="color:var(--muted);font-size:11px;">▼</span>
@@ -713,9 +714,13 @@
     // =========================================================================
     let fleetVehicles = [];
     let fleetDeliveries = [];
+    let fleetTrails = {};
     let showTomorrow = false;
+    let showTrails = true;
     const vehicleMarkers = new Map();
     const deliveryMarkers = new Map();
+    const trailLayerGroup = L.layerGroup().addTo(map);
+    const snappedTrailCache = new Map(); // imei -> { key, coords }
     let focusedImei = null;
     let cycleActive = false;
     let cycleIdx = -1;
@@ -868,12 +873,86 @@
     function focusVehicle(imei) {
       const v = fleetVehicles.find((item) => item.imei === imei);
       if (!v || v.lat == null || v.lng == null) return;
-      focusedImei = imei;
-      vehicleMarkers.forEach((marker, key) => marker.setZIndexOffset(key === imei ? 1000 : 700));
+      focusedImei = (focusedImei === imei) ? null : imei;
+      vehicleMarkers.forEach((marker, key) => marker.setZIndexOffset(key === focusedImei ? 1000 : 700));
       renderFleetList();
-      map.flyTo([v.lat, v.lng], 14, { duration: 0.9 });
-      const marker = vehicleMarkers.get(imei);
-      if (marker) marker.openPopup();
+      renderTrails();
+      if (focusedImei) {
+        map.flyTo([v.lat, v.lng], 14, { duration: 0.9 });
+        const marker = vehicleMarkers.get(imei);
+        if (marker) marker.openPopup();
+      } else {
+        fitAllFleet();
+      }
+    }
+
+    function downsamplePoints(pts, maxPts = 22) {
+      if (pts.length <= maxPts) return pts;
+      const out = [pts[0]];
+      const step = (pts.length - 1) / (maxPts - 1);
+      for (let i = 1; i < maxPts - 1; i++) out.push(pts[Math.round(i * step)]);
+      out.push(pts[pts.length - 1]);
+      return out;
+    }
+
+    async function resolveRoadTrail(imei, points) {
+      if (!points || points.length < 2) return points || [];
+      const sampled = downsamplePoints(points, 22);
+      const key = sampled.map((p) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`).join('|');
+      const cached = snappedTrailCache.get(imei);
+      if (cached && cached.key === key) return cached.coords;
+
+      try {
+        const coordStr = sampled.map((p) => `${p[1]},${p[0]}`).join(';');
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${coordStr}?overview=full&geometries=geojson`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data.routes && data.routes[0] && data.routes[0].geometry) {
+            const coords = data.routes[0].geometry.coordinates.map(([x, y]) => [y, x]);
+            snappedTrailCache.set(imei, { key, coords });
+            return coords;
+          }
+        }
+      } catch {}
+      snappedTrailCache.set(imei, { key, coords: points });
+      return points;
+    }
+
+    let trailRenderSeq = 0;
+    async function renderTrails() {
+      const seq = ++trailRenderSeq;
+      trailLayerGroup.clearLayers();
+      if (!showTrails || !fleetVehicles.length) return;
+
+      for (const v of fleetVehicles) {
+        const t = fleetTrails[v.imei];
+        if (!t || !t.points || t.points.length < 2) continue;
+        const coords = await resolveRoadTrail(v.imei, t.points);
+        if (seq !== trailRenderSeq || !showTrails) return;
+
+        const isFocused = !focusedImei || focusedImei === v.imei;
+        L.polyline(coords, {
+          color: v.color || '#2563eb',
+          weight: isFocused ? 4.2 : 2.2,
+          opacity: isFocused ? 0.82 : 0.25,
+          lineCap: 'round',
+          lineJoin: 'round'
+        })
+          .bindTooltip(`${v.name} · ${t.total_km || 0} km today`, { sticky: true })
+          .addTo(trailLayerGroup);
+
+        (t.stops || []).forEach((s) => {
+          L.circleMarker([s.lat, s.lng], {
+            radius: isFocused ? 5 : 3.5,
+            color: '#ffffff',
+            weight: 1.5,
+            fillColor: v.color || '#2563eb',
+            fillOpacity: isFocused ? 0.95 : 0.35
+          })
+            .bindPopup(`<strong>${escapeHtml(v.name)} Stop</strong><br/>${escapeHtml(s.suburb || s.location)}<br/><span style="font-size:11px;color:#64748b;">Stopped ${s.duration_min} min @ ${escapeHtml(s.time || 'today')}</span>`)
+            .addTo(trailLayerGroup);
+        });
+      }
     }
 
     function renderFleetList() {
@@ -883,8 +962,10 @@
         return;
       }
       body.innerHTML = fleetVehicles.map((v) => {
+        const t = fleetTrails[v.imei];
+        const kmToday = t && t.total_km > 0 ? `${t.total_km} km today` : '';
         const dist = v.at_depot ? 'At Lilydale Depot' : (v.distance_from_depot_km != null ? `${v.distance_from_depot_km} km from depot` : '');
-        const meta = [dist, v.last_data_local ? `GPS ${v.last_data_local}` : ''].filter(Boolean).join(' · ');
+        const meta = [dist, kmToday, v.last_data_local ? `GPS ${v.last_data_local}` : ''].filter(Boolean).join(' · ');
         return `<button type="button" class="fleet-item${v.imei === focusedImei ? ' focused' : ''}" data-imei="${escapeHtml(v.imei)}" style="--v-color:${escapeHtml(v.color)}">
           <div class="fleet-item-top">
             <span class="fleet-name">${escapeHtml(v.name)}<span class="fleet-rego">${escapeHtml(v.rego)}</span></span>
@@ -944,15 +1025,19 @@
     async function refreshFleet() {
       if (!fleetApiUrl) return;
       try {
-        const res = await fetch(fleetApiUrl, { cache: 'no-store' });
+        const u = new URL(fleetApiUrl);
+        if (showTrails) u.searchParams.set('trails', '1');
+        const res = await fetch(u.toString(), { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
         const payload = json.data || json;
         fleetVehicles = payload.vehicles || [];
         fleetDeliveries = payload.deliveries || [];
+        if (payload.trails) fleetTrails = payload.trails;
         renderFleetMarkers();
         renderFleetList();
         renderDeliveries();
+        renderTrails();
         if (currentSelection) updateNearestVehicle();
       } catch (err) {
         if (!fleetVehicles.length) {
@@ -981,6 +1066,12 @@
         const btn = document.getElementById('tmrw-toggle-btn');
         btn.classList.toggle('active', showTomorrow);
         renderDeliveries();
+      });
+      document.getElementById('trails-btn').addEventListener('click', () => {
+        showTrails = !showTrails;
+        document.getElementById('trails-btn').classList.toggle('active', showTrails);
+        if (showTrails && !Object.keys(fleetTrails).length) refreshFleet();
+        else renderTrails();
       });
       document.getElementById('refresh-fleet-btn').addEventListener('click', refreshFleet);
       document.getElementById('fit-fleet-btn').addEventListener('click', fitAllFleet);
