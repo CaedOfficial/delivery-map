@@ -415,9 +415,63 @@
 
     .leaflet-bottom.leaflet-right { margin-bottom: 10px; margin-right: 4px; }
 
-    @media (max-width: 600px) {
+    /* Bottom-Right Deliveries Panel */
+    .bottom-right {
+      position: fixed;
+      bottom: 14px;
+      right: 54px;
+      z-index: 900;
+      max-width: 300px;
+      width: calc(100vw - 120px);
+    }
+
+    .delivery-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      border-left: 4px solid #ea580c;
+      background: var(--surface-muted);
+      border-radius: 8px;
+      padding: 6px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .delivery-item.tmrw { border-left-color: #6366f1; }
+    .delivery-item:hover { background: #fff7ed; }
+    .delivery-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .delivery-loc { font-size: 13px; font-weight: 800; color: var(--text); }
+    .delivery-job { font-size: 11.5px; color: #334155; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3; }
+    .delivery-meta { font-size: 11px; color: var(--muted); }
+    .del-badge { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 999px; white-space: nowrap; }
+    .del-badge.ok { background: #dcfce7; color: #15803d; }
+    .del-badge.pending { background: #fef3c7; color: #b45309; }
+    .del-badge.tmrw { background: #e0e7ff; color: #4338ca; }
+
+    .delivery-pin {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #ea580c;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.32);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+    }
+
+    .delivery-pin.tmrw { background: #6366f1; }
+
+    @media (max-width: 720px) {
       .search-shell { right: 60px; }
       .bottom-left { max-width: calc(100vw - 72px); }
+      .bottom-right { display: none; }
     }
   </style>
 </head>
@@ -541,6 +595,20 @@
     </div>
   </div>
 
+  <!-- Bottom-Right: Today's & Tomorrow's Deliveries from Notion -->
+  <div class="bottom-right">
+    <div id="deliveries-panel" class="panel-card" style="display:none;">
+      <div id="deliveries-header" class="panel-header">
+        <div class="panel-title"><span>📦 Deliveries</span><span id="deliveries-count" class="del-badge pending">0</span></div>
+        <div class="panel-controls" onclick="event.stopPropagation()">
+          <button id="tmrw-toggle-btn" class="pill-btn" type="button" title="Include tomorrow's deliveries">+ Tmrw</button>
+          <span id="deliveries-caret" style="color:var(--muted);font-size:11px;cursor:pointer;">▼</span>
+        </div>
+      </div>
+      <div id="deliveries-body" class="panel-body"></div>
+    </div>
+  </div>
+
   <script>
     const ORIGIN = {
       name: 'Lilydale Depot',
@@ -635,7 +703,10 @@
     // (No Netstar API key is ever stored in this public page)
     // =========================================================================
     let fleetVehicles = [];
+    let fleetDeliveries = [];
+    let showTomorrow = false;
     const vehicleMarkers = new Map();
+    const deliveryMarkers = new Map();
     let focusedImei = null;
     let cycleActive = false;
     let cycleIdx = -1;
@@ -658,10 +729,107 @@
 
     const fleetApiUrl = getFleetConfig();
 
+    function visibleDeliveries() {
+      return fleetDeliveries.filter((d) => showTomorrow || d.day === 'today');
+    }
+
     function fitAllFleet() {
       const pts = [[ORIGIN.lat, ORIGIN.lng]];
       fleetVehicles.forEach((v) => { if (v.lat != null && v.lng != null) pts.push([v.lat, v.lng]); });
+      visibleDeliveries().forEach((d) => { if (d.lat != null && d.lng != null) pts.push([d.lat, d.lng]); });
       if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [80, 80], maxZoom: 13 });
+    }
+
+    function nearestVehicleTo(lat, lng) {
+      if (lat == null || lng == null || !fleetVehicles.length) return null;
+      let best = null, bestKm = Infinity;
+      fleetVehicles.forEach((v) => {
+        if (v.lat == null || v.lng == null) return;
+        const d = haversineKm(v.lat, v.lng, lat, lng);
+        if (d < bestKm) { bestKm = d; best = v; }
+      });
+      return best ? { vehicle: best, km: bestKm } : null;
+    }
+
+    function renderDeliveries() {
+      const panel = document.getElementById('deliveries-panel');
+      const body = document.getElementById('deliveries-body');
+      const countEl = document.getElementById('deliveries-count');
+      if (!fleetDeliveries.length) {
+        panel.style.display = 'none';
+        deliveryMarkers.forEach((m) => map.removeLayer(m));
+        deliveryMarkers.clear();
+        return;
+      }
+
+      panel.style.display = 'block';
+      const items = visibleDeliveries();
+      countEl.textContent = String(items.length);
+
+      deliveryMarkers.forEach((m) => map.removeLayer(m));
+      deliveryMarkers.clear();
+
+      if (!items.length) {
+        body.innerHTML = '<div style="font-size:12px;color:var(--muted);">No deliveries scheduled for today.</div>';
+        return;
+      }
+
+      const bucketCounts = new Map();
+      body.innerHTML = items.map((d, idx) => {
+        const stopNum = idx + 1;
+        const nearest = nearestVehicleTo(d.lat, d.lng);
+        const dayBadge = d.day === 'tomorrow'
+          ? '<span class="del-badge tmrw">Tomorrow</span>'
+          : (d.contacted ? '<span class="del-badge ok">Contacted ✓</span>' : '<span class="del-badge pending">Pending</span>');
+        const metaParts = [];
+        if (d.distance_from_depot_km != null) metaParts.push(`${d.distance_from_depot_km} km from depot`);
+        if (nearest) metaParts.push(`${nearest.vehicle.name} ${nearest.km.toFixed(1)} km away`);
+
+        if (d.lat != null && d.lng != null) {
+          const bKey = `${d.lat.toFixed(3)},${d.lng.toFixed(3)}`;
+          const slot = bucketCounts.get(bKey) || 0;
+          bucketCounts.set(bKey, slot + 1);
+          const offsetY = slot === 0 ? 0 : slot * 28;
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="delivery-pin${d.day === 'tomorrow' ? ' tmrw' : ''}" style="margin-top:${offsetY}px">📦 ${stopNum} · ${escapeHtml(d.location)}</div>`,
+            iconSize: [0, 0]
+          });
+          const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${ORIGIN.lat},${ORIGIN.lng}&destination=${d.lat},${d.lng}&travelmode=driving`;
+          const popupHtml = `
+            <div style="font-family:inherit;max-width:240px;line-height:1.4;">
+              <strong style="font-size:13px;">📦 #${stopNum} · ${escapeHtml(d.location)}</strong><br/>
+              <span style="font-size:12px;color:#0f172a;">${escapeHtml(d.job_name)}</span><br/>
+              <span style="font-size:11px;color:#64748b;">${d.day === 'tomorrow' ? 'Tomorrow' : 'Today'} · ${d.contacted ? 'Contacted ✓' : 'Not contacted yet'}</span><br/>
+              ${nearest ? `<span style="font-size:11px;color:#15803d;font-weight:700;">Closest: ${escapeHtml(nearest.vehicle.name)} (${nearest.km.toFixed(1)} km)</span><br/>` : ''}
+              <a href="${gmaps}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:4px;font-size:11.5px;font-weight:700;color:#2563eb;text-decoration:none;">Google Maps Directions ↗</a>
+            </div>
+          `;
+          const marker = L.marker([d.lat, d.lng], { icon, zIndexOffset: 650 + idx })
+            .addTo(map)
+            .bindPopup(popupHtml);
+          deliveryMarkers.set(d.id, marker);
+        }
+
+        return `<button type="button" class="delivery-item${d.day === 'tomorrow' ? ' tmrw' : ''}" data-del-id="${escapeHtml(d.id)}">
+          <div class="delivery-item-top">
+            <span class="delivery-loc">#${stopNum} · ${escapeHtml(d.location)}</span>
+            ${dayBadge}
+          </div>
+          <div class="delivery-job">${escapeHtml(d.job_name)}</div>
+          <div class="delivery-meta">${escapeHtml(metaParts.join(' · ') || d.matched_address)}</div>
+        </button>`;
+      }).join('');
+
+      body.querySelectorAll('.delivery-item').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = items.find((x) => x.id === btn.dataset.delId);
+          if (!item || item.lat == null || item.lng == null) return;
+          map.flyTo([item.lat, item.lng], 13, { duration: 0.9 });
+          const m = deliveryMarkers.get(item.id);
+          if (m) m.openPopup();
+        });
+      });
     }
 
     function focusVehicle(imei) {
@@ -748,8 +916,10 @@
         const json = await res.json();
         const payload = json.data || json;
         fleetVehicles = payload.vehicles || [];
+        fleetDeliveries = payload.deliveries || [];
         renderFleetMarkers();
         renderFleetList();
+        renderDeliveries();
         if (currentSelection) updateNearestVehicle();
       } catch (err) {
         if (!fleetVehicles.length) {
@@ -768,6 +938,16 @@
       document.getElementById('fleet-header').addEventListener('click', () => {
         const collapsed = document.getElementById('fleet-panel').classList.toggle('collapsed');
         document.getElementById('fleet-caret').textContent = collapsed ? '▲' : '▼';
+      });
+      document.getElementById('deliveries-header').addEventListener('click', () => {
+        const collapsed = document.getElementById('deliveries-panel').classList.toggle('collapsed');
+        document.getElementById('deliveries-caret').textContent = collapsed ? '▲' : '▼';
+      });
+      document.getElementById('tmrw-toggle-btn').addEventListener('click', () => {
+        showTomorrow = !showTomorrow;
+        const btn = document.getElementById('tmrw-toggle-btn');
+        btn.classList.toggle('active', showTomorrow);
+        renderDeliveries();
       });
       document.getElementById('refresh-fleet-btn').addEventListener('click', refreshFleet);
       document.getElementById('fit-fleet-btn').addEventListener('click', fitAllFleet);
